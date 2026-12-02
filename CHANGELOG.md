@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.32] - 02 December 2026
+### Fixed
+- Restore missing styles for LokiCheckout_Demo components in the Luma checkout.
+
 ## [1.0.31] - 23 November 2026
 ### Fixed
 - Undo refer to `loki.json` and just use `loki-checkout.json`
