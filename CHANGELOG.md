@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.33] - 10 December 2026
+### Fixed
+- Restore missing green text/background colours and padding utility classes in the Luma checkout styles.
+
 ## [1.0.32] - 02 December 2026
 ### Fixed
 - Restore missing styles for LokiCheckout_Demo components in the Luma checkout.
