@@ -1,15 +1,12 @@
 const fs = require('fs');
 const path = require('path');
 
-function getMagentoRoot(startDir = process.cwd()) {
-    if (process.env.MAGENTO_ROOT && fs.existsSync(process.env.MAGENTO_ROOT)) {
-        return process.env.MAGENTO_ROOT;
-    }
+const isMagentoRoot = (dir) => fs.existsSync(path.join(dir, 'app', 'etc', 'di.xml'));
 
+function getMagentoRoot(startDir = process.cwd()) {
     let dir = fs.existsSync(startDir) ? fs.realpathSync(startDir) : path.resolve(startDir);
 
-    const diXmlPath = path.join(dir, 'app', 'etc', 'di.xml');
-    if (fs.existsSync(diXmlPath)) {
+    if (isMagentoRoot(dir)) {
         return dir;
     }
 
@@ -22,18 +19,20 @@ function getMagentoRoot(startDir = process.cwd()) {
 }
 
 module.exports = () => {
-    let magentoRoot = getMagentoRoot();
+    if (process.env.MAGENTO_ROOT) {
+        if (!fs.existsSync(process.env.MAGENTO_ROOT) || !isMagentoRoot(process.env.MAGENTO_ROOT)) {
+            console.error('MAGENTO_ROOT is not a Magento root: ' + process.env.MAGENTO_ROOT);
+            process.exit(1);
+        }
 
-    if (!magentoRoot) {
-        console.error('No Magento root defined');
-        process.exit();
+        return fs.realpathSync(process.env.MAGENTO_ROOT);
     }
 
-    if (!fs.existsSync(magentoRoot)) {
-        console.error('Non existing Magento root: ' + magentoRoot);
-        process.exit();
+    const magentoRoot = getMagentoRoot();
+    if (!magentoRoot) {
+        console.error('No Magento root defined');
+        process.exit(1);
     }
 
     return magentoRoot;
 }
-

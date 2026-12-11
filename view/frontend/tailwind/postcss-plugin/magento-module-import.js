@@ -1,18 +1,10 @@
 const fs = require('fs');
 const path = require("path");
 const magentoRootResolver = require('../lib/magento-root');
+const {isInside, getLokiCheckoutModules} = require('../lib/module-paths');
 const magentoRoot = magentoRootResolver();
 
-const getLokiCheckoutModules = () => {
-    const jsonFile = magentoRoot + '/app/etc/loki-checkout.json';
-    if (!fs.existsSync(jsonFile)) {
-        throw new Error('Could not find file "app/etc/loki-checkout.json"');
-    }
-
-    return JSON.parse(fs.readFileSync(jsonFile).toString());
-}
-
-const lokiCheckoutModules = getLokiCheckoutModules();
+const lokiCheckoutModules = getLokiCheckoutModules(magentoRoot);
 
 const getModuleCss = (moduleFile) => {
     let allModuleCss = '';
@@ -21,12 +13,7 @@ const getModuleCss = (moduleFile) => {
             return;
         }
 
-        let modulePath = module.path;
-        if (!modulePath.startsWith('/')) {
-            modulePath = magentoRoot +  '/' + modulePath;
-        }
-
-        const moduleCss = readCss(modulePath + '/' + moduleFile);
+        const moduleCss = readCss(path.resolve(module.path, moduleFile), module.path, new Set());
         if (moduleCss) {
             allModuleCss = allModuleCss + moduleCss;
         }
@@ -35,25 +22,37 @@ const getModuleCss = (moduleFile) => {
     return allModuleCss;
 }
 
-const readCss = (cssFile) => {
+const readCss = (cssFile, moduleDir, importStack) => {
     if (!fs.existsSync(cssFile)) {
         return;
     }
 
-    let css = fs.readFileSync(cssFile).toString();
+    const realCssFile = fs.realpathSync(cssFile);
+    if (!isInside(moduleDir, realCssFile) || path.extname(realCssFile) !== '.css') {
+        console.warn('Skipping CSS import outside of module folder "' + moduleDir + '": ' + cssFile);
+        return;
+    }
+
+    if (importStack.has(realCssFile)) {
+        console.warn('Skipping recursive CSS import: ' + realCssFile);
+        return;
+    }
+
+    let css = fs.readFileSync(realCssFile).toString();
     if (!css) {
         return;
     }
 
-    const cssFolder = path.dirname(cssFile);
+    importStack.add(realCssFile);
+
+    const cssFolder = path.dirname(realCssFile);
     const importRegex = /@import\s+(?:url\()?['"]?([^'"\)]+)['"]?\)?\s*;/gi;
-    const imports = [];
 
     const matches = [...css.matchAll(importRegex)];
     if (matches && matches.length > 0) {
         matches.forEach(match => {
             const importFile = match[1];
-            const importCss = readCss(cssFolder + '/' + importFile);
+            const importCss = readCss(path.resolve(cssFolder, importFile), moduleDir, importStack);
             if (importCss) {
                 css = css.replace(match[0], importCss);
             } else {
@@ -61,6 +60,8 @@ const readCss = (cssFile) => {
             }
         });
     }
+
+    importStack.delete(realCssFile);
 
     return css;
 }
