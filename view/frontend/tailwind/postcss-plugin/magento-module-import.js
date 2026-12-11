@@ -1,6 +1,4 @@
-const ini = require("ini");
 const fs = require('fs');
-const {execSync} = require('child_process');
 const path = require("path");
 const magentoRootResolver = require('../lib/magento-root');
 const magentoRoot = magentoRootResolver();
